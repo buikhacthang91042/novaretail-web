@@ -116,7 +116,7 @@ function ProductList() {
   useEffect(() => {
     fetchBrands();
     fetchCategory();
-  }, []);
+  }, [fetchBrands, fetchCategory]);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(filters.search), 1000);

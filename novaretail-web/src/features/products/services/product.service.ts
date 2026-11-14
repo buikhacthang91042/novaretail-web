@@ -7,7 +7,7 @@ import {
 } from "../types/product.types";
 
 export async function getProductList(
-  query: GetProductQuery,
+  query: GetProductQuery = {},
   signal?: AbortSignal,
 ): Promise<GetProductResponse> {
   const params = new URLSearchParams();

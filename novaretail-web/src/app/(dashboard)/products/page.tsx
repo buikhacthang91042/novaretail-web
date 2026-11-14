@@ -1,8 +1,14 @@
 import ProductList from "@/src/features/products/components/product-list";
-import React from "react";
+import ProductLayout from "./layout";
 
 function Products() {
-  return <ProductList />;
+  return (
+    <>
+      <ProductLayout>
+        <ProductList />
+      </ProductLayout>
+    </>
+  );
 }
 
 export default Products;

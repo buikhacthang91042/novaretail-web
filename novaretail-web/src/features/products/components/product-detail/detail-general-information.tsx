@@ -11,7 +11,7 @@ type Props = {
 
 function DetailGeneralInformation({ detail }: Props) {
   const [notification, setNotification] = useState("");
-  const [isDeleting, setIsDeleting] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
   const router = useRouter();
   const param = useParams<{ id: string }>();
   const id = param.id;
