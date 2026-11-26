@@ -1,10 +1,12 @@
 export type GetProductVariantAttributesListType = {
   attribute: {
+    id: string;
     name: string;
     code?: string;
   };
   value: string;
 };
+export type ProductVariantStatus = "ACTIVE" | "INACTIVE" | "ARCHIVED";
 
 export type GetFullProductVariantType = {
   id: string;
@@ -28,7 +30,7 @@ export type CreateProductVariantPayload = {
   productId: string;
   sku: string;
   name: string;
-  barcode?: string;
+  barcode?: string | null;
   costPrice: string;
   sellingPrice: string;
   attributes?: {

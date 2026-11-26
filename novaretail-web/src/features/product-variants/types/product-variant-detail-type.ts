@@ -1,6 +1,9 @@
-import { GetProductVariantAttributesListType } from "./product-variant-type";
+import {
+  GetProductVariantAttributesListType,
+  ProductVariantStatus,
+} from "./product-variant-type";
 
-type GetProductType = {
+export type GetProductType = {
   id: string;
   name: string;
   brand: {
@@ -39,7 +42,7 @@ export type GetProductVariantDetailType = {
     barcode: string | null;
     costPrice: string;
     sellingPrice: string;
-    status: string;
+    status: ProductVariantStatus;
     createdAt: string;
     product: GetProductType;
     productVariantAttributes: GetProductVariantAttributesListType[];
