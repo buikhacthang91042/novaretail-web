@@ -11,6 +11,8 @@ import {
   CreateProductVariantPayload,
   ProductVariantStatus,
 } from "../types/product-variant-type";
+import { getProductAttribute } from "../../product-attributes/services/product-attribute.service";
+import { GetProductAttributeResponse } from "../../product-attributes/types/product-attributes-type";
 
 type Props = {
   mode: "create" | "update";
@@ -83,8 +85,11 @@ function ProductVariantCreateUpdateForm({ initialData, mode }: Props) {
   const [productList, setProductList] = useState<GetProductResponse>();
   const [productListLoading, setProductListLoading] = useState(true);
   const [productListError, setProductListError] = useState("");
-  const [attributetList, setAttributetList] = useState();
-
+  const [attributetList, setAttributetList] = useState<
+    GetProductAttributeResponse["data"] | null
+  >(null);
+  const [attributeListLoading, setAttributeListLoading] = useState(true);
+  const [attributeListError, setAttributeListError] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     const fetchProductList = async () => {
@@ -110,7 +115,37 @@ function ProductVariantCreateUpdateForm({ initialData, mode }: Props) {
         }
       }
     };
+
     fetchProductList();
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchProductAttribute = async () => {
+      setAttributeListError("");
+      setAttributeListLoading(true);
+      try {
+        const response = await getProductAttribute({}, controller.signal);
+        setAttributetList(response.data);
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          return;
+        }
+        if (!controller.signal.aborted) {
+          setAttributeListError(
+            error instanceof Error
+              ? error.message
+              : "Can not fetch product attribute",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setAttributeListLoading(false);
+        }
+      }
+    };
+    fetchProductAttribute();
     return () => controller.abort();
   }, []);
 
@@ -207,6 +242,32 @@ function ProductVariantCreateUpdateForm({ initialData, mode }: Props) {
     }
   };
 
+  const handleAddAttribute = () => {
+    setFormData((prev) => ({
+      ...prev,
+      attributes: [
+        ...prev.attributes,
+        {
+          attributeId: "",
+          name: "",
+          value: "",
+        },
+      ],
+    }));
+  };
+
+  const handleRemoveAttribute = (index: number) => {
+    setFormData((prev) => {
+      const newAttributes = prev.attributes.filter((_, i) => i !== index);
+      return {
+        ...prev,
+        attributes:
+          newAttributes.length > 0
+            ? newAttributes
+            : [{ attributeId: "", name: "", value: "" }],
+      };
+    });
+  };
   useEffect(() => {
     return () => submitControllerRef.current?.abort();
   }, []);
@@ -306,37 +367,67 @@ function ProductVariantCreateUpdateForm({ initialData, mode }: Props) {
             {formData.attributes.map((attribute, index) => (
               <div
                 key={index}
-                className="grid grid-cols-2 gap-3 pt-4 border border-gray-300 rounded-lg p-4"
+                className="flex flex-col border  border-gray-300 rounded-lg p-4"
               >
-                <div className="flex flex-col gap-1">
-                  <label className="text-gray-500">Attribute</label>
-                  <select
-                    value={attribute.attributeId}
-                    className="rounded-lg p-3 border border-gray-300"
-                    onChange={(e) =>
-                      handleAttributeChange(
-                        "attributeId",
-                        index,
-                        e.target.value,
-                      )
-                    }
-                  >
-                    {"Tạm thời"}
-                  </select>
+                <div className="grid grid-cols-2 gap-3 pt-4  ">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-gray-500">Attribute</label>
+                    <select
+                      value={attribute.attributeId}
+                      className="rounded-lg p-3 border border-gray-300"
+                      onChange={(e) =>
+                        handleAttributeChange(
+                          "attributeId",
+                          index,
+                          e.target.value,
+                        )
+                      }
+                      disabled={
+                        attributeListLoading || attributeListError.length > 0
+                      }
+                    >
+                      <option value="">Select Attribute</option>
+                      {attributetList?.map((att) => (
+                        <option key={att.id} value={att.id}>
+                          {att.name}
+                        </option>
+                      ))}
+                    </select>
+                    {attributeListError && (
+                      <p className="text-red-400">{attributeListError}</p>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-gray-500">Value</label>
+                    <input
+                      type="text"
+                      onChange={(e) =>
+                        handleAttributeChange("value", index, e.target.value)
+                      }
+                      value={attribute.value}
+                      className="border border-gray-300 rounded-lg py-2.5 px-2"
+                    />
+                  </div>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <label className="text-gray-500">Value</label>
-                  <input
-                    type="text"
-                    onChange={(e) =>
-                      handleAttributeChange("value", index, e.target.value)
-                    }
-                    value={attribute.value}
-                    className="border border-gray-300 rounded-lg py-2.5 px-2"
-                  />
+                <div className="flex justify-end mt-2 text-sm ">
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveAttribute(index)}
+                    className="text-red-600 cursor-pointer bg-red-100 rounded-lg px-2 py-1 hover:bg-red-200"
+                  >
+                    Remove
+                  </button>
                 </div>
               </div>
             ))}
+            <div className="flex justify-between">
+              <button onClick={handleAddAttribute} className="" type="button">
+                + Add Attribute
+              </button>
+              <span className="text-gray-500 text-sm">
+                Example: Color, Storage
+              </span>
+            </div>
           </section>
           <hr className="h-px  bg-gray-200 border-0" />
 
