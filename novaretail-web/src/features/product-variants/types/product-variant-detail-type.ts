@@ -19,11 +19,11 @@ export type GetProductType = {
 export type UpdateProductVariantPayload = {
   name?: string;
   sku?: string;
-  barcode?: string;
+  barcode?: string | null;
   costPrice?: string;
   sellingPrice?: string;
   status?: string;
-  attribute?: {
+  attributes?: {
     attributeId: string;
     value: string;
   }[];

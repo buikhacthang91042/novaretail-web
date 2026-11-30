@@ -1,6 +1,9 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { GetProductVariantDetailType } from "../types/product-variant-detail-type";
+import {
+  GetProductVariantDetailType,
+  UpdateProductVariantPayload,
+} from "../types/product-variant-detail-type";
 import { useRouter } from "next/navigation";
 import { GetProductResponse } from "../../products/types/product.types";
 import { AsteriskIcon } from "@/src/shared/components/ui/asterisk";
@@ -13,6 +16,7 @@ import {
 } from "../types/product-variant-type";
 import { getProductAttribute } from "../../product-attributes/services/product-attribute.service";
 import { GetProductAttributeResponse } from "../../product-attributes/types/product-attributes-type";
+import { updateProductVariant } from "../services/product-variant-detail-service";
 
 type Props = {
   mode: "create" | "update";
@@ -200,26 +204,46 @@ function ProductVariantCreateUpdateForm({ initialData, mode }: Props) {
     const controller = new AbortController();
     submitControllerRef.current = controller;
     try {
+      const attributes = formData.attributes
+        .filter(
+          (att) => att.attributeId.trim() !== "" && att.value.trim() !== "",
+        )
+        .map((item) => ({
+          attributeId: item.attributeId,
+          value: item.value,
+        }));
+
+      const commonBody = {
+        name: formData.name,
+        sku: formData.sku,
+        barcode: formData.barcode.trim() || null,
+        costPrice: formData.costPrice,
+        sellingPrice: formData.sellingPrice,
+      };
       if (createMode) {
-        const attributes = formData.attributes
-          .filter(
-            (att) => att.attributeId.trim() !== "" && att.value.trim() !== "",
-          )
-          .map((item) => ({
-            attributeId: item.attributeId,
-            value: item.value,
-          }));
         const body: CreateProductVariantPayload = {
+          ...commonBody,
           productId: formData.productId,
-          name: formData.name,
-          sku: formData.sku,
-          barcode: formData.barcode,
-          costPrice: formData.costPrice,
-          sellingPrice: formData.sellingPrice,
           ...(attributes.length > 0 && { attributes }),
         };
         await createProductVariant(body, controller.signal);
         router.push("/products-variant");
+      } else {
+        const body: UpdateProductVariantPayload = {
+          ...commonBody,
+          attributes: attributes,
+
+          status: formData.status,
+        };
+        if (!initialData?.data.id) {
+          throw new Error("Product Variant ID is required");
+        }
+        await updateProductVariant(
+          initialData.data.id,
+          body,
+          controller.signal,
+        );
+        router.push(`/products-variant/${initialData.data.id}`);
       }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
@@ -278,6 +302,7 @@ function ProductVariantCreateUpdateForm({ initialData, mode }: Props) {
   useEffect(() => {
     return () => submitControllerRef.current?.abort();
   }, []);
+
   return (
     <form onSubmit={handleSubmit}>
       <div className="p-10">

@@ -117,7 +117,10 @@ function ProductVariantDetail() {
             >
               Back
             </button>
-            <button className="font-semibold cursor-pointer rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-500 px-4 py-1">
+            <button
+              onClick={() => router.push(`/products-variant/${id}/edit`)}
+              className="font-semibold cursor-pointer rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-500 px-4 py-1"
+            >
               Edit Variant
             </button>
           </div>
