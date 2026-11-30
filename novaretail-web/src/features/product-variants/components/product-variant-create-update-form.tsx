@@ -268,6 +268,13 @@ function ProductVariantCreateUpdateForm({ initialData, mode }: Props) {
       };
     });
   };
+
+  const isAttributeSelected = (attributeId: string, currentIndex: number) => {
+    return formData.attributes.some(
+      (item, index) =>
+        index !== currentIndex && item.attributeId === attributeId,
+    );
+  };
   useEffect(() => {
     return () => submitControllerRef.current?.abort();
   }, []);
@@ -388,8 +395,15 @@ function ProductVariantCreateUpdateForm({ initialData, mode }: Props) {
                     >
                       <option value="">Select Attribute</option>
                       {attributetList?.map((att) => (
-                        <option key={att.id} value={att.id}>
+                        <option
+                          key={att.id}
+                          value={att.id}
+                          disabled={isAttributeSelected(att.id, index)}
+                        >
                           {att.name}
+                          {isAttributeSelected(att.id, index)
+                            ? "(Selected)"
+                            : ""}
                         </option>
                       ))}
                     </select>
