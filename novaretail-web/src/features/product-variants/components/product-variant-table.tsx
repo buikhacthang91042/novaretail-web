@@ -3,6 +3,8 @@ import { GetProductVariantListResponse } from "../types/product-variant-type";
 
 import { formatDateTime } from "@/src/shared/utils/date.utils";
 import { useRouter } from "next/navigation";
+import { deleteProductVariant } from "../services/product-variant-detail-service";
+import { useRef, useState } from "react";
 
 type Props = {
   productVariants: GetProductVariantListResponse["data"];
@@ -10,9 +12,41 @@ type Props = {
 
 function ProductVariantTable({ productVariants }: Props) {
   const router = useRouter();
+  const [variantsList, setVariantsList] = useState(productVariants);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const controllerUseRef = useRef<AbortController | null>(null);
+  const handleDeleteProductVariant = async (id: string) => {
+    setDeleteError("");
+    setDeleteLoading(true);
+    const controller = new AbortController();
+    controllerUseRef.current = controller;
+    try {
+      await deleteProductVariant(id, controller.signal);
+      setVariantsList((prev) => prev.filter((v) => v.id !== id));
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        return;
+      } else {
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Can Not Delete Product Variant";
+        setDeleteError(message);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setDeleteLoading(false);
+        if (controllerUseRef.current === controller)
+          controllerUseRef.current = null;
+      }
+    }
+  };
   return (
-    <div className="rounded-lg  border border-gray-300 overflow-hidden">
-      <table className="w-full border-collapse">
+    <div className=" relative rounded-lg border border-gray-300 overflow-hidden">
+      <table
+        className={`w-full border-collapse ${deleteLoading ? "pointer-events-none opacity-50" : ""}`}
+      >
         <thead className="">
           <tr className="text-gray-600 text-sm border-b border-gray-300 bg-gray-100 ">
             <th className="p-5 text-left">Name</th>
@@ -23,10 +57,11 @@ function ProductVariantTable({ productVariants }: Props) {
             <th className="p-5 text-left">Selling Price</th>
             <th className="p-5 text-left">Created At</th>
             <th className="p-5 text-left">Variant</th>
+            <th className="p-5 text-left">Action</th>
           </tr>
         </thead>
         <tbody>
-          {productVariants.map((pv) => (
+          {variantsList.map((pv) => (
             <tr
               key={pv.id}
               onClick={() => router.push(`/products-variant/${pv.id}`)}
@@ -56,10 +91,27 @@ function ProductVariantTable({ productVariants }: Props) {
                     ))
                   : "-"}
               </td>
+              <td>
+                <div>
+                  <button
+                    disabled={deleteLoading}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteProductVariant(pv.id);
+                    }}
+                    className="rounded-lg px-2 py-1 hover:bg-red-700 bg-red-600 text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {deleteError && (
+        <span className="text-red-500 font-semibold">{deleteError}</span>
+      )}
     </div>
   );
 }
